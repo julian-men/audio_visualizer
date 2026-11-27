@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import SongList from './components/SongList.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import { trackFromFile } from './lib/importTrack.js'
-import { addTrack, deleteTrack, listTracks, requestPersistence } from './lib/library.js'
+import { addTrack, deleteTrack, listTracks, requestPersistence, updateTrack } from './lib/library.js'
+import { parseLrc } from './lib/lrc.js'
 import { neighbourId, nextId, previousId } from './lib/tracks.js'
+import Visualizer from './visualizer/Visualizer.jsx'
+import VisualizerSettings from './visualizer/VisualizerSettings.jsx'
+
+const DEFAULT_VISUALIZER_SETTINGS = {
+  mode: 'bars',
+  showCaptions: true,
+  captionStyle: 'minimal',
+  lyricSize: 24,
+  lyricX: 50,
+  lyricY: 82,
+  lyricReaction: 1,
+  beatSensitivity: 1,
+}
 
 const AUDIO_EXTENSIONS = /\.(mp3|wav|ogg|m4a)$/i
 
@@ -25,9 +39,16 @@ function App() {
   const [progress, setProgress] = useState(0)
   const [duration, setDuration] = useState(0)
   const [showVisualizer, setShowVisualizer] = useState(false)
+  const [visualizerSettings, setVisualizerSettings] = useState(DEFAULT_VISUALIZER_SETTINGS)
   const [error, setError] = useState('')
 
   const playingTrack = tracks.find((track) => track.id === playingId) ?? null
+  const playingLrc = playingTrack?.lrc ?? ''
+  const lyrics = useMemo(() => parseLrc(playingLrc), [playingLrc])
+
+  const replaceTrack = (updated) => {
+    setTracks((current) => current.map((track) => (track.id === updated.id ? updated : track)))
+  }
 
   useEffect(() => {
     requestPersistence()
@@ -161,6 +182,21 @@ function App() {
     if (id === selectedId) setSelectedId(fallback)
   }
 
+  const attachLyrics = async (file) => {
+    if (!playingId) return
+    const text = await file.text()
+    if (!parseLrc(text).length) {
+      setError('This .lrc file did not contain readable timestamped lyrics.')
+      return
+    }
+    try {
+      replaceTrack(await updateTrack(playingId, { lrc: text }))
+      setError('')
+    } catch (saveError) {
+      setError(`Could not save lyrics: ${saveError.message}`)
+    }
+  }
+
   const handleDrop = (event) => {
     event.preventDefault()
     addFiles([...event.dataTransfer.files])
@@ -205,8 +241,24 @@ function App() {
         </div>
       )}
       <section className="browser-pane">
-        <p className="pane-placeholder">{showVisualizer ? 'Visualizer' : 'Cover Flow'}</p>
+        {showVisualizer ? (
+          <>
+            <Visualizer analyserRef={analyserRef} audioRef={audioRef} isPlaying={isPlaying} lyrics={lyrics} settings={visualizerSettings} />
+            {!playingTrack && <p className="pane-placeholder">Play a song to start the visualizer</p>}
+          </>
+        ) : (
+          <p className="pane-placeholder">Cover Flow</p>
+        )}
       </section>
+      {showVisualizer && (
+        <VisualizerSettings
+          settings={visualizerSettings}
+          onChange={(patch) => setVisualizerSettings((current) => ({ ...current, ...patch }))}
+          hasTrack={Boolean(playingTrack)}
+          hasLyrics={lyrics.length > 0}
+          onLyricFile={attachLyrics}
+        />
+      )}
       <SongList tracks={tracks} selectedId={selectedId} playingId={playingId} onSelect={setSelectedId} onPlay={playTrack} onRemove={removeTrack} />
       <audio
         ref={audioRef}

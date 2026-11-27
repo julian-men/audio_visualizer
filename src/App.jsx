@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
+import { formatTime, parseLrc } from './lib/lrc.js'
 
 const ACCEPTED_TYPES = 'audio/*,.mp3,.wav,.ogg,.m4a'
 const VISUAL_PRESETS = [
@@ -8,27 +9,6 @@ const VISUAL_PRESETS = [
   { value: 'radial', label: 'Radial Spectrum' },
   { value: 'oscilloscope', label: 'Oscilloscope' },
 ]
-
-function parseLrc(text) {
-  const parsed = []
-  text.split(/\r?\n/).forEach((line) => {
-    const timestamps = [...line.matchAll(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g)]
-    const lyric = line.replace(/\[\d{1,3}:\d{2}(?:\.\d{1,3})?\]/g, '').trim()
-    if (!lyric) return
-    timestamps.forEach((match) => {
-      const fraction = match[3] ? Number(`0.${match[3]}`) : 0
-      parsed.push({ time: Number(match[1]) * 60 + Number(match[2]) + fraction, text: lyric })
-    })
-  })
-  return parsed.sort((a, b) => a.time - b.time)
-}
-
-function formatTime(value) {
-  if (!Number.isFinite(value)) return '0:00'
-  const minutes = Math.floor(value / 60)
-  const seconds = Math.floor(value % 60).toString().padStart(2, '0')
-  return `${minutes}:${seconds}`
-}
 
 function lyricFont(style, size) {
   if (style === 'poetic') return `italic ${size}px Georgia, serif`

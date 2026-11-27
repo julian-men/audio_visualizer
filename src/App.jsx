@@ -5,6 +5,7 @@ import SongList from './components/SongList.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import { trackFromFile } from './lib/importTrack.js'
 import { addTrack, deleteTrack, listTracks, requestPersistence, updateTrack } from './lib/library.js'
+import { playErrorMessage } from './lib/playback.js'
 import { neighbourId, nextId, previousId } from './lib/tracks.js'
 import Visualizer from './visualizer/Visualizer.jsx'
 import VisualizerSettings from './visualizer/VisualizerSettings.jsx'
@@ -93,8 +94,9 @@ function App() {
     setDuration(track.duration)
     try {
       await audio.play()
-    } catch {
-      setError(`"${track.title}" could not be played.`)
+    } catch (playError) {
+      const message = playErrorMessage(playError, track.title)
+      if (message) setError(message)
     }
   }
 
@@ -125,8 +127,9 @@ function App() {
       if (audioContext?.state === 'suspended') await audioContext.resume()
       try {
         await audio.play()
-      } catch {
-        setError('This track could not be played.')
+      } catch (playError) {
+        const message = playErrorMessage(playError, playingTrack?.title ?? 'This track')
+        if (message) setError(message)
       }
     } else {
       audio.pause()

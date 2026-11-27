@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import CoverFlow from './components/CoverFlow.jsx'
 import SongList from './components/SongList.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import { trackFromFile } from './lib/importTrack.js'
@@ -197,6 +198,14 @@ function App() {
     }
   }
 
+  const setCustomCover = async (id, file) => {
+    try {
+      replaceTrack(await updateTrack(id, { customCover: file }))
+    } catch (saveError) {
+      setError(`Could not save cover: ${saveError.message}`)
+    }
+  }
+
   const handleDrop = (event) => {
     event.preventDefault()
     addFiles([...event.dataTransfer.files])
@@ -247,7 +256,7 @@ function App() {
             {!playingTrack && <p className="pane-placeholder">Play a song to start the visualizer</p>}
           </>
         ) : (
-          <p className="pane-placeholder">Cover Flow</p>
+          <CoverFlow tracks={tracks} selectedId={selectedId} onSelect={setSelectedId} onPlay={playTrack} onSetCover={setCustomCover} />
         )}
       </section>
       {showVisualizer && (

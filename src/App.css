@@ -161,3 +161,27 @@ body { background: #8c8c8c; font-family: var(--ui-font); font-size: 12px; color:
 .pill-button { padding: 2px 10px; border: 1px solid #7c7c7c; border-radius: 10px; background: linear-gradient(#fdfdfd, #d6d6d6); cursor: pointer; }
 .pill-button input { display: none; }
 .pill-button.disabled { color: #999; cursor: default; }
+
+/* Cover Flow */
+.cover-flow { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto auto; outline: none; }
+.cover-stage { position: relative; perspective: 700px; transform-style: preserve-3d; overflow: hidden; }
+.cover {
+  position: absolute; left: 50%; top: 18px;
+  width: min(210px, 30vh); aspect-ratio: 1;
+  padding: 0; border: 0;
+  background: #222;
+  transition: transform .35s ease, opacity .35s ease;
+  -webkit-box-reflect: below 1px linear-gradient(transparent 62%, rgba(255,255,255,.28));
+  cursor: pointer;
+}
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-placeholder {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  background: linear-gradient(145deg, #5b5b5b, #232323);
+  color: rgba(255,255,255,.55); font-size: 72px;
+}
+.cover-caption { display: grid; justify-items: center; gap: 2px; padding: 4px 0; color: #fff; font-size: 12px; }
+.cover-caption span { color: #a9a9a9; font-size: 11px; }
+.cover-set-button { margin-top: 4px; padding: 1px 10px; border: 1px solid #666; border-radius: 10px; background: linear-gradient(#4a4a4a, #262626); color: #ddd; font-size: 11px; cursor: pointer; }
+.cover-set-button input { display: none; }
+.cover-scrubber { justify-self: center; width: min(420px, 70%); margin: 0 0 10px; accent-color: #888; }

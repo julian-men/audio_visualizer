@@ -17,5 +17,11 @@
 .lyric-file-button { white-space: nowrap; }
 .lyric-control-section { display: grid; grid-template-columns: 150px repeat(4, minmax(100px, 1fr)); align-items: center; gap: 18px; padding: 15px 0 20px; border-bottom: 1px solid var(--rule); }
 .lyric-control-section .range-control { min-width: 0; }
+.beat-section { display: grid; grid-template-columns: 150px 1fr minmax(180px, 260px); align-items: center; gap: 18px; padding: 15px 0 20px; border-bottom: 1px solid var(--rule); }
+.beat-section p { margin: 0; color: var(--muted); font: 12px/1.35 var(--serif); }
+.beat-section .range-control { min-width: 0; }
+.mode-switch { flex-wrap: wrap; }
+.mode-switch button { white-space: nowrap; }
 @media (max-width: 760px) { .caption-section { grid-template-columns: 1fr auto; }.caption-section .lyric-file-button { grid-column: 1 / -1; justify-self: start; } }
 @media (max-width: 760px) { .lyric-control-section { grid-template-columns: 1fr 1fr; gap: 14px; }.lyric-control-section .section-label { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .beat-section { grid-template-columns: 1fr; gap: 12px; }.beat-section .section-label { grid-column: 1 / -1; } }

@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 
 const ACCEPTED_TYPES = 'audio/*,.mp3,.wav,.ogg,.m4a'
+const VISUAL_PRESETS = [
+  { value: 'bars', label: 'Editorial Bars' },
+  { value: 'waveform', label: 'Waveform' },
+  { value: 'radial', label: 'Radial Spectrum' },
+  { value: 'oscilloscope', label: 'Oscilloscope' },
+]
 
 function parseLrc(text) {
   const parsed = []
@@ -79,6 +85,7 @@ function App() {
   const isPlayingRef = useRef(false)
   const captionRef = useRef({ index: -1, text: '', changedAt: 0 })
   const lyricLevelsRef = useRef({ bass: 0, mid: 0, overall: 0 })
+  const beatStateRef = useRef({ averageBass: 0, lastBeatAt: -Infinity, pulse: 0 })
   const [file, setFile] = useState(null)
   const [audioUrl, setAudioUrl] = useState(null)
   const [mode, setMode] = useState('bars')
@@ -88,6 +95,7 @@ function App() {
   const [lyricX, setLyricX] = useState(50)
   const [lyricY, setLyricY] = useState(82)
   const [lyricReaction, setLyricReaction] = useState(1)
+  const [beatSensitivity, setBeatSensitivity] = useState(1)
   const [lyricFile, setLyricFile] = useState(null)
   const [lyrics, setLyrics] = useState([])
   const [isPlaying, setIsPlaying] = useState(false)
@@ -141,11 +149,23 @@ function App() {
     levels.bass += (targetLevels.bass - levels.bass) * 0.14
     levels.mid += (targetLevels.mid - levels.mid) * 0.12
     levels.overall += (targetLevels.overall - levels.overall) * 0.1
+    const beatState = beatStateRef.current
+    beatState.pulse *= 0.86
+    if (isPlayingRef.current) {
+      beatState.averageBass += (targetLevels.bass - beatState.averageBass) * 0.035
+      const threshold = Math.max(0.2, beatState.averageBass + 0.16 / Math.max(0.35, beatSensitivity))
+      const now = performance.now()
+      if (targetLevels.bass > threshold && now - beatState.lastBeatAt > 220) {
+        beatState.lastBeatAt = now
+        beatState.pulse = 1
+      }
+    }
+    const beatPulse = beatState.pulse
     const accent = '#d83a2f'
     if (mode === 'waveform') {
       analyser.getByteTimeDomainData(data)
       context.save()
-      context.globalAlpha = 0.28
+      context.globalAlpha = 0.28 + beatPulse * 0.18
       context.beginPath()
       context.strokeStyle = accent
       context.lineWidth = 2 * pixelRatio
@@ -157,17 +177,58 @@ function App() {
       })
       context.stroke()
       context.restore()
+    } else if (mode === 'radial') {
+      const centerX = width / 2
+      const centerY = height / 2
+      const baseRadius = Math.min(width, height) * 0.16
+      const radiusRange = Math.min(width, height) * 0.27
+      const spokes = Math.min(96, frequencyData.length)
+      context.save()
+      context.globalAlpha = 0.24 + beatPulse * 0.18
+      context.translate(centerX, centerY)
+      context.strokeStyle = accent
+      context.lineWidth = Math.max(1, pixelRatio)
+      context.beginPath()
+      context.arc(0, 0, baseRadius, 0, Math.PI * 2)
+      context.stroke()
+      for (let index = 0; index < spokes; index += 1) {
+        const level = frequencyData[Math.floor(index * frequencyData.length / spokes)] / 255
+        const angle = (index / spokes) * Math.PI * 2 - Math.PI / 2
+        const innerX = Math.cos(angle) * baseRadius
+        const innerY = Math.sin(angle) * baseRadius
+        const outerRadius = baseRadius + level ** 0.8 * radiusRange
+        context.beginPath()
+        context.moveTo(innerX, innerY)
+        context.lineTo(Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius)
+        context.stroke()
+      }
+      context.restore()
+    } else if (mode === 'oscilloscope') {
+      analyser.getByteTimeDomainData(data)
+      context.save()
+      context.globalAlpha = 0.28 + beatPulse * 0.18
+      context.strokeStyle = accent
+      context.lineWidth = 2 * pixelRatio
+      context.beginPath()
+      data.forEach((value, index) => {
+        const x = (index / (data.length - 1)) * width
+        const y = height / 2 + ((value - 128) / 128) * height * 0.3
+        if (index === 0) context.moveTo(x, y)
+        else context.lineTo(x, y)
+      })
+      context.stroke()
+      context.restore()
     } else {
       const bars = Math.min(72, Math.floor(width / (pixelRatio * 8)))
       const gap = 3 * pixelRatio
       const barWidth = Math.max(2 * pixelRatio, (width - gap * (bars - 1)) / bars)
       context.save()
-      context.globalAlpha = 0.24
+      context.globalAlpha = 0.24 + beatPulse * 0.18
       context.fillStyle = accent
       for (let index = 0; index < bars; index += 1) {
         const sampleIndex = Math.floor((index / bars) ** 1.65 * frequencyData.length * 0.72)
         const level = frequencyData[sampleIndex] / 255
-        const barHeight = Math.max(3 * pixelRatio, level ** 0.85 * height * 0.74)
+        const barHeight = Math.max(3 * pixelRatio, level ** 0.85 * height * (0.74 + beatPulse * 0.12))
         const x = index * (barWidth + gap)
         context.fillRect(x, height - barHeight, barWidth, barHeight)
       }
@@ -187,7 +248,7 @@ function App() {
       const elapsed = performance.now() - captionRef.current.changedAt
       const transition = Math.min(1, elapsed / 360)
       context.save()
-      const lyricScale = 1 + levels.bass * 0.3 * lyricReaction
+      const lyricScale = 1 + levels.bass * 0.3 * lyricReaction + beatPulse * 0.13 * lyricReaction
       const maxWidth = width * 0.82
       const maxHeight = height * 0.3
       const lyricFontSize = Math.min(height * 0.2, lyricSize * pixelRatio * lyricScale)
@@ -195,7 +256,7 @@ function App() {
       const movement = (levels.mid - 0.25) * width * 0.08 * lyricReaction
       const x = Math.max(width * 0.09, Math.min(width * 0.91, width * (lyricX / 100) + movement))
       const y = Math.max(lyricLayout.totalHeight / 2, Math.min(height - lyricLayout.totalHeight / 2, height * (lyricY / 100) - levels.mid * height * 0.035 * lyricReaction))
-      context.globalAlpha = transition * Math.min(0.98, 0.72 + levels.overall * 0.26)
+      context.globalAlpha = transition * Math.min(0.98, 0.72 + levels.overall * 0.26 + beatPulse * 0.16)
       context.fillStyle = captionStyle === 'technical' ? '#181816' : accent
       context.font = lyricLayout.font
       context.textAlign = 'center'
@@ -211,7 +272,7 @@ function App() {
       }
     }
     if (isPlayingRef.current) animationRef.current = requestAnimationFrame(() => drawRef.current?.())
-  }, [captionStyle, lyricReaction, lyricSize, lyricX, lyricY, lyrics, mode, showCaptions])
+  }, [beatSensitivity, captionStyle, lyricReaction, lyricSize, lyricX, lyricY, lyrics, mode, showCaptions])
 
   const setupAudioGraph = useCallback(() => {
     if (audioContextRef.current) return audioContextRef.current
@@ -268,6 +329,7 @@ function App() {
     setDuration(0)
     captionRef.current = { index: -1, text: '', changedAt: 0 }
     lyricLevelsRef.current = { bass: 0, mid: 0, overall: 0 }
+    beatStateRef.current = { averageBass: 0, lastBeatAt: -Infinity, pulse: 0 }
     setLyricFile(null)
     setLyrics([])
     if (fileUrlRef.current) URL.revokeObjectURL(fileUrlRef.current)
@@ -304,7 +366,7 @@ function App() {
 
   useEffect(() => {
     if (analyserRef.current && !isPlaying) drawVisualization()
-  }, [captionStyle, drawVisualization, isPlaying, lyricReaction, lyricSize, lyricX, lyricY, lyrics, showCaptions])
+  }, [beatSensitivity, captionStyle, drawVisualization, isPlaying, lyricReaction, lyricSize, lyricX, lyricY, lyrics, showCaptions])
 
   useEffect(() => () => {
     stopVisualization()
@@ -362,6 +424,12 @@ function App() {
           <label className="range-control">REACTION <input type="range" min="0" max="2" step="0.01" value={lyricReaction} onChange={(event) => setLyricReaction(Number(event.target.value))} aria-label="Lyric audio reaction intensity" /></label>
         </section>
 
+        <section className="beat-section">
+          <div className="section-label">BEAT RESPONSE</div>
+          <p>Lightweight bass-transient detection drives a short pulse in the active preset and lyric.</p>
+          <label className="range-control">SENSITIVITY <input type="range" min="0.35" max="2" step="0.01" value={beatSensitivity} onChange={(event) => setBeatSensitivity(Number(event.target.value))} aria-label="Beat detection sensitivity" /></label>
+        </section>
+
         <audio ref={audioRef} src={audioUrl || undefined} onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)} onTimeUpdate={(event) => setProgress(event.currentTarget.currentTime)} onEnded={() => { setIsPlaying(false); isPlayingRef.current = false; stopVisualization() }} onError={handleAudioError} />
 
         <section className="transport-section">
@@ -369,7 +437,7 @@ function App() {
           <button className="play-button" type="button" onClick={togglePlayback} disabled={!file} aria-label={isPlaying ? 'Pause' : 'Play'}>{isPlaying ? 'Ⅱ' : '▶'}</button>
           <div className="timeline-group"><input className="progress-range" type="range" min="0" max={duration || 0} step="0.01" value={Math.min(progress, duration || 0)} onChange={(event) => { const next = Number(event.target.value); setProgress(next); if (audioRef.current) audioRef.current.currentTime = next }} disabled={!file || !duration} aria-label="Track progress" /><div className="time-labels"><span>{formatTime(progress)}</span><span>{formatTime(duration)}</span></div></div>
           <div className="volume-group"><span>VOLUME</span><input className="volume-range" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label="Volume" /></div>
-          <div className="mode-control"><span>MODE</span><div className="mode-switch">{['bars', 'waveform'].map((option) => <button key={option} className={mode === option ? 'active' : ''} type="button" onClick={() => setMode(option)}>{option}</button>)}</div></div>
+          <div className="mode-control"><span>PRESET</span><div className="mode-switch">{VISUAL_PRESETS.map((preset) => <button key={preset.value} className={mode === preset.value ? 'active' : ''} type="button" onClick={() => setMode(preset.value)}>{preset.label}</button>)}</div></div>
         </section>
         {error && <p className="error-message" role="alert">{error}</p>}
         <footer className="page-footer"><span>Pulse / Field</span><span>Web Audio API / 2026</span><span>END OF STUDY</span></footer>

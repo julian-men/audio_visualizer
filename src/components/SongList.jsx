@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/lrc.js'
+import { formatTime } from '../lib/time.js'
 
 function SongList({ tracks, selectedId, playingId, onSelect, onPlay, onRemove }) {
   return (

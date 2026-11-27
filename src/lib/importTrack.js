@@ -25,7 +25,6 @@ export async function trackFromFile(file, parse = parseBlob) {
     duration: format.duration ?? 0,
     cover: picture ? new Blob([picture.data], { type: picture.format }) : null,
     customCover: null,
-    lrc: null,
     addedAt: Date.now(),
   }
 }

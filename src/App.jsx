@@ -1,23 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import CoverFlow from './components/CoverFlow.jsx'
 import SongList from './components/SongList.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import { trackFromFile } from './lib/importTrack.js'
 import { addTrack, deleteTrack, listTracks, requestPersistence, updateTrack } from './lib/library.js'
-import { parseLrc } from './lib/lrc.js'
 import { neighbourId, nextId, previousId } from './lib/tracks.js'
 import Visualizer from './visualizer/Visualizer.jsx'
 import VisualizerSettings from './visualizer/VisualizerSettings.jsx'
 
 const DEFAULT_VISUALIZER_SETTINGS = {
   mode: 'bars',
-  showCaptions: true,
-  captionStyle: 'minimal',
-  lyricSize: 24,
-  lyricX: 50,
-  lyricY: 82,
-  lyricReaction: 1,
   beatSensitivity: 1,
 }
 
@@ -44,8 +37,6 @@ function App() {
   const [error, setError] = useState('')
 
   const playingTrack = tracks.find((track) => track.id === playingId) ?? null
-  const playingLrc = playingTrack?.lrc ?? ''
-  const lyrics = useMemo(() => parseLrc(playingLrc), [playingLrc])
 
   const replaceTrack = (updated) => {
     setTracks((current) => current.map((track) => (track.id === updated.id ? updated : track)))
@@ -183,21 +174,6 @@ function App() {
     if (id === selectedId) setSelectedId(fallback)
   }
 
-  const attachLyrics = async (file) => {
-    if (!playingId) return
-    const text = await file.text()
-    if (!parseLrc(text).length) {
-      setError('This .lrc file did not contain readable timestamped lyrics.')
-      return
-    }
-    try {
-      replaceTrack(await updateTrack(playingId, { lrc: text }))
-      setError('')
-    } catch (saveError) {
-      setError(`Could not save lyrics: ${saveError.message}`)
-    }
-  }
-
   const setCustomCover = async (id, file) => {
     try {
       replaceTrack(await updateTrack(id, { customCover: file }))
@@ -252,7 +228,7 @@ function App() {
       <section className="browser-pane">
         {showVisualizer ? (
           <>
-            <Visualizer analyserRef={analyserRef} audioRef={audioRef} isPlaying={isPlaying} lyrics={lyrics} settings={visualizerSettings} />
+            <Visualizer analyserRef={analyserRef} isPlaying={isPlaying} settings={visualizerSettings} />
             {!playingTrack && <p className="pane-placeholder">Play a song to start the visualizer</p>}
           </>
         ) : (
@@ -263,9 +239,6 @@ function App() {
         <VisualizerSettings
           settings={visualizerSettings}
           onChange={(patch) => setVisualizerSettings((current) => ({ ...current, ...patch }))}
-          hasTrack={Boolean(playingTrack)}
-          hasLyrics={lyrics.length > 0}
-          onLyricFile={attachLyrics}
         />
       )}
       <SongList tracks={tracks} selectedId={selectedId} playingId={playingId} onSelect={setSelectedId} onPlay={playTrack} onRemove={removeTrack} />

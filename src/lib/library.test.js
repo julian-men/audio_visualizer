@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 let lib
 
 function track(id, addedAt, extra = {}) {
-  return { id, audio: new Blob(['abc']), fileName: `${id}.mp3`, title: id, artist: '', album: '', duration: 1, cover: null, customCover: null, lrc: null, addedAt, ...extra }
+  return { id, audio: new Blob(['abc']), fileName: `${id}.mp3`, title: id, artist: '', album: '', duration: 1, cover: null, customCover: null, addedAt, ...extra }
 }
 
 beforeEach(async () => {
@@ -23,10 +23,10 @@ describe('library', () => {
 
   it('updateTrack merges the patch, returns the record, and persists it', async () => {
     await lib.addTrack(track('a', 1))
-    const updated = await lib.updateTrack('a', { lrc: 'x' })
-    expect(updated.lrc).toBe('x')
-    expect(updated.title).toBe('a')
-    expect((await lib.listTracks())[0].lrc).toBe('x')
+    const updated = await lib.updateTrack('a', { title: 'x' })
+    expect(updated.title).toBe('x')
+    expect(updated.fileName).toBe('a.mp3')
+    expect((await lib.listTracks())[0].title).toBe('x')
   })
 
   it('updateTrack rejects for a missing id', async () => {

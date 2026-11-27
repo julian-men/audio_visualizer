@@ -155,12 +155,6 @@ body { background: #8c8c8c; font-family: var(--ui-font); font-size: 12px; color:
 .segmented button.active { background: linear-gradient(#7aaaf0, #3a77d1); color: #fff; }
 .vis-slider { display: inline-flex; align-items: center; gap: 5px; }
 .vis-slider input { width: 70px; accent-color: #555; }
-.vis-check { display: inline-flex; align-items: center; gap: 4px; }
-.vis-divider { width: 1px; height: 18px; background: #9a9a9a; }
-.vis-settings select { font-size: 11px; }
-.pill-button { padding: 2px 10px; border: 1px solid #7c7c7c; border-radius: 10px; background: linear-gradient(#fdfdfd, #d6d6d6); cursor: pointer; }
-.pill-button input { display: none; }
-.pill-button.disabled { color: #999; cursor: default; }
 
 /* Cover Flow */
 .cover-flow { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto auto; outline: none; }

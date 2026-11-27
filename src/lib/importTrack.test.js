@@ -9,8 +9,9 @@ describe('trackFromFile', () => {
       format: { duration: 12 },
     })
     const result = await trackFromFile(file, parse)
-    expect(result).toMatchObject({ title: 'T', artist: 'A', album: 'B', duration: 12, customCover: null, lrc: null, fileName: 'song.mp3' })
+    expect(result).toMatchObject({ title: 'T', artist: 'A', album: 'B', duration: 12, customCover: null, fileName: 'song.mp3' })
     expect(result.audio).toBe(file)
+    expect(result).not.toHaveProperty('lrc')
     expect(result.cover.type).toBe('image/png')
     expect(result.cover.size).toBe(2)
     expect(typeof result.id).toBe('string')

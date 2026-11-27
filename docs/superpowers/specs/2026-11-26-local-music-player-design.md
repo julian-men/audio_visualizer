@@ -15,13 +15,14 @@ Success: the owner drops in their MP3s, they're still there after closing the br
 - Early-iTunes UI: brushed-metal/gradient toolbar with transport controls, an LCD-style "now playing" display (title, artist, progress), Cover Flow, and a song list.
 - Cover Flow: the selected cover faces forward in the center, neighbours are angled in 3D on each side, and covers have a reflection underneath. You can move through it with a click, the arrow keys, or a scrubber/slider beneath it. Selecting a cover selects its track in the list (and vice versa).
 - Visualizer toggle button in the toolbar. When it's on, the visualizer canvas replaces the Cover Flow area. When it's off, Cover Flow shows. The song list stays visible either way.
-- Keep the existing visualizer features: the 4 presets, beat detection + sensitivity, and `.lrc` synced lyrics with style/size/position/reaction controls.
+- Keep the existing visualizer features: the 4 presets and beat detection + sensitivity.
 - Custom cover image: for a track with no embedded art, the owner can replace that track's placeholder with their own image file (per track).
 - Remove a track from the library.
 
 ## Non-goals (YAGNI)
 
 - Playlists, shuffle, repeat, search, sorting columns, ratings, play counts.
+- Synced lyrics (`.lrc`). Removed on 2026-11-26 after trying it: it looked choppy and didn't fit the iTunes aesthetic.
 - Editing tags/metadata (a missing title falls back to the filename, and a missing artist/album to blank/"Unknown").
 - Sharing, accounts, any backend, syncing between devices.
 - Mobile-first layout (it just has to not break on narrow screens).
@@ -52,11 +53,10 @@ The owner picked **A**. B remains a cheap later swap if the library grows large.
 
 ## Decided
 
-- **Storage:** IndexedDB. One record per track: `id`, audio `Blob`, `title`, `artist`, `album`, `duration`, embedded cover `Blob` (or null), custom cover `Blob` (or null), `.lrc` text (or null), `addedAt`. Call `navigator.storage.persist()` once. Show a readable error if a write fails (e.g. quota).
+- **Storage:** IndexedDB. One record per track: `id`, audio `Blob`, `title`, `artist`, `album`, `duration`, embedded cover `Blob` (or null), custom cover `Blob` (or null), `addedAt`. Call `navigator.storage.persist()` once. Show a readable error if a write fails (e.g. quota).
 - **Cover Flow is one cover per track.** Tracks are individual songs, not albums. Cover image priority: custom image → embedded art → default placeholder.
 - **Tag parsing:** use a small existing library (`music-metadata`'s `parseBlob`), not a hand-written ID3 parser.
-- **Visualizer toggle:** a toolbar button. The visualizer takes over the Cover Flow area. The visualizer's settings (preset, beat sensitivity, lyric controls) appear only while it's on.
-- **Lyrics:** an `.lrc` file is attached to a specific track and saved with it, so it reloads when that track plays.
+- **Visualizer toggle:** a toolbar button. The visualizer takes over the Cover Flow area. The visualizer's settings (preset, beat sensitivity) appear only while it's on.
 - **Playback:** double-clicking a song in the list or the centered cover plays it. Toolbar has previous / play-pause / next and volume. When a track ends, the next track in the list plays. Stop after the last.
 - **Song list columns:** Name, Time, Artist, Album, in the order tracks were added. The playing track is marked with a speaker glyph.
 - **Adding tracks:** an "Add" button (multi-file picker) and drag-and-drop onto the window.

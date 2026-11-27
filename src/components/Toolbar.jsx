@@ -1,4 +1,4 @@
-import { formatTime } from '../lib/lrc.js'
+import { formatTime } from '../lib/time.js'
 
 const ACCEPTED_TYPES = 'audio/*,.mp3,.wav,.ogg,.m4a'
 
